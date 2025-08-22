@@ -52,10 +52,10 @@ const Dashboard = () => {
       <div className="container mx-auto px-6 py-8">
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
-          <Card className="border-0 shadow-medium bg-gradient-to-br from-card to-secondary">
+          <Card className="border-0 shadow-glow bg-gradient-to-br from-card to-secondary hover:shadow-glow-lg transition-all duration-300 hover:scale-105 animate-fade-in">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <MessageSquare className="w-5 h-5 text-primary" />
+                <MessageSquare className="w-5 h-5 text-primary animate-pulse-glow" />
                 <Badge variant="secondary" className="text-xs">24h</Badge>
               </div>
             </CardHeader>
@@ -65,11 +65,11 @@ const Dashboard = () => {
             </CardContent>
           </Card>
 
-          <Card className="border-0 shadow-medium bg-gradient-to-br from-card to-warning/10">
+          <Card className="border-0 shadow-glow bg-gradient-to-br from-card to-warning/10 hover:shadow-neon transition-all duration-300 hover:scale-105 animate-fade-in">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <AlertTriangle className="w-5 h-5 text-warning" />
-                <Badge variant="outline" className="text-xs border-warning text-warning">Alert</Badge>
+                <AlertTriangle className="w-5 h-5 text-warning animate-float" />
+                <Badge variant="outline" className="text-xs border-warning text-warning animate-pulse">Alert</Badge>
               </div>
             </CardHeader>
             <CardContent>
@@ -78,10 +78,10 @@ const Dashboard = () => {
             </CardContent>
           </Card>
 
-          <Card className="border-0 shadow-medium bg-gradient-to-br from-card to-destructive/10">
+          <Card className="border-0 shadow-glow bg-gradient-to-br from-card to-destructive/10 hover:shadow-glow-lg transition-all duration-300 hover:scale-105 animate-fade-in">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <Ban className="w-5 h-5 text-destructive" />
+                <Ban className="w-5 h-5 text-destructive animate-pulse-glow" />
                 <Badge variant="outline" className="text-xs border-destructive text-destructive">Rate</Badge>
               </div>
             </CardHeader>
@@ -91,11 +91,11 @@ const Dashboard = () => {
             </CardContent>
           </Card>
 
-          <Card className="border-0 shadow-medium bg-gradient-to-br from-card to-primary/10">
+          <Card className="border-0 shadow-glow bg-gradient-to-br from-card to-primary/10 hover:shadow-glow-lg transition-all duration-300 hover:scale-105 animate-fade-in">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <Users className="w-5 h-5 text-primary" />
-                <Badge variant="outline" className="text-xs border-primary text-primary">Live</Badge>
+                <Users className="w-5 h-5 text-primary animate-float" />
+                <Badge variant="outline" className="text-xs border-primary text-primary animate-pulse">Live</Badge>
               </div>
             </CardHeader>
             <CardContent>
@@ -104,11 +104,11 @@ const Dashboard = () => {
             </CardContent>
           </Card>
 
-          <Card className="border-0 shadow-medium bg-gradient-to-br from-card to-success/10">
+          <Card className="border-0 shadow-glow bg-gradient-to-br from-card to-success/10 hover:shadow-glow-lg transition-all duration-300 hover:scale-105 animate-fade-in">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <Eye className="w-5 h-5 text-success" />
-                <Badge variant="outline" className="text-xs border-success text-success">Online</Badge>
+                <Eye className="w-5 h-5 text-success animate-pulse-glow" />
+                <Badge variant="outline" className="text-xs border-success text-success animate-pulse">Online</Badge>
               </div>
             </CardHeader>
             <CardContent>
