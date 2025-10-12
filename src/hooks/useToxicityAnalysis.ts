@@ -87,27 +87,42 @@ export const useToxicityAnalysis = () => {
         toxicityScore = Math.min(keywordScore / 2, 1); // Normalize
       }
       
-      // Enhanced category analysis
+      // Enhanced category analysis with proper severity weighting
       const categories = {
         harassment: Math.min(1, 
-          Object.values(toxicityKeywords.harassment).flat().reduce((score, word) => 
-            lowerText.includes(word) ? score + 0.25 : score, 0
-          ) + (useMLResult ? toxicityScore * 0.3 : 0)
+          (toxicityKeywords.harassment.mild.reduce((score, word) => 
+            lowerText.includes(word) ? score + 0.4 : score, 0) +
+          toxicityKeywords.harassment.moderate.reduce((score, word) => 
+            lowerText.includes(word) ? score + 0.6 : score, 0) +
+          toxicityKeywords.harassment.severe.reduce((score, word) => 
+            lowerText.includes(word) ? score + 0.9 : score, 0)) +
+          (useMLResult ? toxicityScore * 0.3 : 0)
         ),
         hateSpeech: Math.min(1,
-          Object.values(toxicityKeywords.hateSpeech).flat().reduce((score, word) => 
-            lowerText.includes(word) ? score + 0.3 : score, 0
-          ) + (useMLResult ? toxicityScore * 0.25 : 0)
+          (toxicityKeywords.hateSpeech.mild.reduce((score, word) => 
+            lowerText.includes(word) ? score + 0.4 : score, 0) +
+          toxicityKeywords.hateSpeech.moderate.reduce((score, word) => 
+            lowerText.includes(word) ? score + 0.7 : score, 0) +
+          toxicityKeywords.hateSpeech.severe.reduce((score, word) => 
+            lowerText.includes(word) ? score + 0.95 : score, 0)) +
+          (useMLResult ? toxicityScore * 0.25 : 0)
         ),
         spam: Math.min(1,
-          Object.values(toxicityKeywords.spam).flat().reduce((score, word) => 
-            lowerText.includes(word) ? score + 0.2 : score, 0
-          )
+          (toxicityKeywords.spam.mild.reduce((score, word) => 
+            lowerText.includes(word) ? score + 0.3 : score, 0) +
+          toxicityKeywords.spam.moderate.reduce((score, word) => 
+            lowerText.includes(word) ? score + 0.5 : score, 0) +
+          toxicityKeywords.spam.severe.reduce((score, word) => 
+            lowerText.includes(word) ? score + 0.8 : score, 0))
         ),
         threats: Math.min(1,
-          Object.values(toxicityKeywords.threats).flat().reduce((score, word) => 
-            lowerText.includes(word) ? score + 0.35 : score, 0
-          ) + (useMLResult ? toxicityScore * 0.3 : 0)
+          (toxicityKeywords.threats.mild.reduce((score, word) => 
+            lowerText.includes(word) ? score + 0.5 : score, 0) +
+          toxicityKeywords.threats.moderate.reduce((score, word) => 
+            lowerText.includes(word) ? score + 0.7 : score, 0) +
+          toxicityKeywords.threats.severe.reduce((score, word) => 
+            lowerText.includes(word) ? score + 1.0 : score, 0)) +
+          (useMLResult ? toxicityScore * 0.3 : 0)
         )
       };
       
@@ -115,12 +130,12 @@ export const useToxicityAnalysis = () => {
       const maxCategory = Math.max(...Object.values(categories));
       toxicityScore = Math.max(toxicityScore, maxCategory * 0.8);
       
-      // Determine prediction with clearer thresholds
+      // Determine prediction with more sensitive thresholds
       let prediction: 'safe' | 'review' | 'block' = 'safe';
       
-      if (toxicityScore >= 0.75 || maxCategory >= 0.7) {
+      if (toxicityScore >= 0.65 || maxCategory >= 0.6) {
         prediction = 'block';
-      } else if (toxicityScore >= 0.45 || maxCategory >= 0.4) {
+      } else if (toxicityScore >= 0.35 || maxCategory >= 0.3) {
         prediction = 'review';
       }
       
