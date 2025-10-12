@@ -1,28 +1,15 @@
 import { useState, useEffect, useCallback } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { AlertTriangle, CheckCircle, Send, MessageSquare, Brain, Zap, Eye, ShieldAlert, Target, Flame, Mail, Swords, RefreshCw, Activity, Sparkles, TrendingUp } from "lucide-react";
+import { AlertTriangle, CheckCircle, Brain, Zap, Eye, ShieldAlert, Target, Flame, Mail, Activity, Sparkles, TrendingUp, MessageSquare } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { pipeline } from '@huggingface/transformers';
-
-interface MessageAnalysis {
-  message: string;
-  toxicityScore: number;
-  categories: {
-    harassment: number;
-    hateSpeech: number;
-    spam: number;
-    threats: number;
-  };
-  prediction: 'safe' | 'review' | 'block';
-  confidence: number;
-  highlightedWords: Array<{word: string, type: string, severity: number}>;
-}
+import { useToxicityAnalysis, MessageAnalysis } from "@/hooks/useToxicityAnalysis";
+import { storageService } from "@/lib/storage";
 
 interface ExampleMessage {
   text: string;
@@ -34,11 +21,11 @@ interface ExampleMessage {
 export const MessageTester = () => {
   const [message, setMessage] = useState("");
   const [selectedRoom, setSelectedRoom] = useState("general");
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysis, setAnalysis] = useState<MessageAnalysis | null>(null);
   const [realTimeMode, setRealTimeMode] = useState(false);
   const [currentExample, setCurrentExample] = useState<number | null>(null);
   const { toast } = useToast();
+  const { analyzeMessage, isAnalyzing } = useToxicityAnalysis();
 
   // Example messages for testing
   const exampleMessages: ExampleMessage[] = [
@@ -74,30 +61,6 @@ export const MessageTester = () => {
     }
   ];
 
-  // Enhanced keyword detection with severity levels
-  const toxicityKeywords = {
-    harassment: {
-      mild: ['annoying', 'dumb', 'stupid', 'lame'],
-      moderate: ['loser', 'pathetic', 'worthless', 'failure'],
-      severe: ['disgusting', 'piece of trash', 'scum', 'vermin']
-    },
-    hateSpeech: {
-      mild: ['weird', 'different', 'strange'],
-      moderate: ['racist', 'sexist', 'bigot'],
-      severe: ['nazi', 'supremacist', 'terrorist', 'subhuman']
-    },
-    spam: {
-      mild: ['offer', 'deal', 'discount'],
-      moderate: ['buy now', 'click here', 'limited time'],
-      severe: ['free money', 'get rich quick', 'miracle cure']
-    },
-    threats: {
-      mild: ['hurt', 'harm', 'pain'],
-      moderate: ['violence', 'attack', 'destroy'],
-      severe: ['kill', 'murder', 'bomb', 'shoot', 'die']
-    }
-  };
-
   // Real-time analysis with debounce
   const debouncedAnalyze = useCallback(
     (() => {
@@ -120,124 +83,6 @@ export const MessageTester = () => {
     }
   }, [message, realTimeMode, debouncedAnalyze]);
 
-  // Enhanced NLP analysis with word highlighting
-  const analyzeMessage = async (text: string): Promise<MessageAnalysis> => {
-    try {
-      // Word highlighting analysis
-      const highlightedWords: Array<{word: string, type: string, severity: number}> = [];
-      const words = text.toLowerCase().split(/\s+/);
-      
-      Object.entries(toxicityKeywords).forEach(([category, severityLevels]) => {
-        Object.entries(severityLevels).forEach(([severity, keywords]) => {
-          const severityScore = severity === 'mild' ? 0.3 : severity === 'moderate' ? 0.6 : 0.9;
-          keywords.forEach(keyword => {
-            words.forEach(word => {
-              if (word.includes(keyword)) {
-                highlightedWords.push({
-                  word: keyword,
-                  type: category,
-                  severity: severityScore
-                });
-              }
-            });
-          });
-        });
-      });
-
-      // Use Hugging Face transformers for toxicity classification
-      const classifier = await pipeline('text-classification', 'Xenova/toxic-bert');
-      const results = await classifier(text) as Array<{label: string, score: number}>;
-      
-      // Extract toxicity score from model results
-      const toxicResult = results.find((r) => r.label === 'TOXIC') || results[0];
-      const toxicityScore = toxicResult.label === 'TOXIC' ? toxicResult.score : (1 - toxicResult.score);
-      
-      const lowerText = text.toLowerCase();
-      
-      // Enhanced category analysis
-      const categories = {
-        harassment: Math.min(1, 
-          Object.values(toxicityKeywords.harassment).flat().reduce((score, word) => 
-            lowerText.includes(word) ? score + 0.2 : score, 0) + (toxicityScore * 0.3)
-        ),
-        hateSpeech: Math.min(1,
-          Object.values(toxicityKeywords.hateSpeech).flat().reduce((score, word) => 
-            lowerText.includes(word) ? score + 0.25 : score, 0) + (toxicityScore * 0.2)
-        ),
-        spam: Math.min(1,
-          Object.values(toxicityKeywords.spam).flat().reduce((score, word) => 
-            lowerText.includes(word) ? score + 0.15 : score, 0) + (words.length < 3 ? 0.3 : 0)
-        ),
-        threats: Math.min(1,
-          Object.values(toxicityKeywords.threats).flat().reduce((score, word) => 
-            lowerText.includes(word) ? score + 0.3 : score, 0) + (toxicityScore * 0.2)
-        )
-      };
-      
-      // Determine prediction
-      let prediction: 'safe' | 'review' | 'block' = 'safe';
-      const maxCategory = Math.max(...Object.values(categories));
-      
-      if (toxicityScore > 0.8 || maxCategory > 0.7) prediction = 'block';
-      else if (toxicityScore > 0.5 || maxCategory > 0.4) prediction = 'review';
-      
-      return {
-        message: text,
-        toxicityScore,
-        categories,
-        prediction,
-        confidence: Math.min(0.95, 0.75 + (toxicityScore * 0.2)),
-        highlightedWords
-      };
-      
-    } catch (error) {
-      console.error('NLP Analysis failed, using enhanced fallback:', error);
-      
-      // Enhanced fallback analysis
-      const lowerText = text.toLowerCase();
-      let toxicityScore = 0;
-      const highlightedWords: Array<{word: string, type: string, severity: number}> = [];
-      
-      Object.entries(toxicityKeywords).forEach(([category, severityLevels]) => {
-        Object.entries(severityLevels).forEach(([severity, keywords]) => {
-          const severityScore = severity === 'mild' ? 0.15 : severity === 'moderate' ? 0.3 : 0.5;
-          keywords.forEach(keyword => {
-            if (lowerText.includes(keyword)) {
-              toxicityScore += severityScore;
-              highlightedWords.push({
-                word: keyword,
-                type: category,
-                severity: severityScore
-              });
-            }
-          });
-        });
-      });
-      
-      toxicityScore = Math.min(toxicityScore, 1);
-      
-      const categories = {
-        harassment: Math.min(1, toxicityScore * 0.4),
-        hateSpeech: Math.min(1, toxicityScore * 0.3),
-        spam: Math.min(1, toxicityScore * 0.2),
-        threats: Math.min(1, toxicityScore * 0.5)
-      };
-      
-      let prediction: 'safe' | 'review' | 'block' = 'safe';
-      if (toxicityScore > 0.7) prediction = 'block';
-      else if (toxicityScore > 0.4) prediction = 'review';
-      
-      return {
-        message: text,
-        toxicityScore,
-        categories,
-        prediction,
-        confidence: 0.75,
-        highlightedWords
-      };
-    }
-  };
-
   const handleSubmitMessage = async () => {
     if (!message.trim()) {
       toast({
@@ -248,14 +93,19 @@ export const MessageTester = () => {
       return;
     }
 
-    setIsAnalyzing(true);
     try {
       const result = await analyzeMessage(message);
       setAnalysis(result);
       
+      // Store the analyzed message
+      storageService.saveMessage({
+        ...result,
+        room: selectedRoom,
+      });
+      
       toast({
         title: "Analysis Complete",
-        description: `Message analyzed with ${(result.confidence * 100).toFixed(1)}% confidence.`,
+        description: `Message analyzed and stored with ${(result.confidence * 100).toFixed(1)}% confidence.`,
         variant: result.prediction === 'safe' ? 'default' : 'destructive'
       });
     } catch (error) {
@@ -264,8 +114,6 @@ export const MessageTester = () => {
         description: "Failed to analyze message. Please try again.",
         variant: "destructive"
       });
-    } finally {
-      setIsAnalyzing(false);
     }
   };
 

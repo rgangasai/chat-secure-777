@@ -7,7 +7,9 @@ import { LiveChatMonitor } from "./LiveChatMonitor";
 import { ToxicityStats } from "./ToxicityStats";
 import { MessageReview } from "./MessageReview";
 import { MessageTester } from "./MessageTester";
+import { MessageHistory } from "./MessageHistory";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { storageService } from "@/lib/storage";
 
 const Dashboard = () => {
   const [stats, setStats] = useState({
@@ -17,6 +19,25 @@ const Dashboard = () => {
     activeRooms: 28,
     moderatorsOnline: 12
   });
+
+  // Update stats from stored data
+  useEffect(() => {
+    const updateStats = () => {
+      const storedStats = storageService.getStats();
+      if (storedStats.total > 0) {
+        setStats(prev => ({
+          ...prev,
+          totalMessages: prev.totalMessages + storedStats.total,
+          flaggedMessages: prev.flaggedMessages + storedStats.flagged,
+          toxicityRate: Number(storedStats.toxicityRate.toFixed(2)),
+        }));
+      }
+    };
+    
+    updateStats();
+    const interval = setInterval(updateStats, 5000);
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <div className="min-h-screen bg-background">
@@ -134,10 +155,14 @@ const Dashboard = () => {
         {/* Tabbed Interface for Message Features */}
         <div className="mt-8">
           <Tabs defaultValue="tester" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 mb-6">
+            <TabsList className="grid w-full grid-cols-3 mb-6">
               <TabsTrigger value="tester" className="flex items-center space-x-2">
                 <MessageSquare className="w-4 h-4" />
                 <span>Test Messages</span>
+              </TabsTrigger>
+              <TabsTrigger value="history" className="flex items-center space-x-2">
+                <Clock className="w-4 h-4" />
+                <span>History</span>
               </TabsTrigger>
               <TabsTrigger value="review" className="flex items-center space-x-2">
                 <Eye className="w-4 h-4" />
@@ -147,6 +172,10 @@ const Dashboard = () => {
             
             <TabsContent value="tester">
               <MessageTester />
+            </TabsContent>
+            
+            <TabsContent value="history">
+              <MessageHistory />
             </TabsContent>
             
             <TabsContent value="review">
